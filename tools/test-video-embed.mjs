@@ -4,6 +4,10 @@ import {
   buildYouTubePlayerVars,
   decideScrollPlaybackAction,
   handlePlayerStateChange,
+  formatVideoTime,
+  clampSeekTime,
+  computeSeekFromRatio,
+  computeKeyboardSeek,
 } from '../lib/video.ts';
 
 console.log('Running YouTube Embed URL Test Suite...');
@@ -64,12 +68,14 @@ console.log('✓ Optional autoplay/mute flags and invalid ID checks passed');
 // 5. buildYouTubePlayerVars
 const playerVars = buildYouTubePlayerVars(validId);
 assert.deepEqual(playerVars, {
-  controls: 1,
+  controls: 0,
+  disablekb: 1,
   rel: 0,
   modestbranding: 1,
   playsinline: 1,
   cc_load_policy: 1,
   enablejsapi: 1,
+  fs: 0,
 });
 assert.throws(
   () => buildYouTubePlayerVars('bad-id'),
@@ -126,4 +132,29 @@ const stepReduced = decideScrollPlaybackAction(0.90, { isPlaying: false, pausedB
 assert.equal(stepReduced.action, 'none');
 
 console.log('✓ Scroll-driven play/pause and userPaused state machine tests passed');
+
+// 7. Time formatting and seek helpers
+assert.equal(formatVideoTime(0), '0:00');
+assert.equal(formatVideoTime(5), '0:05');
+assert.equal(formatVideoTime(65), '1:05');
+assert.equal(formatVideoTime(600), '10:00');
+assert.equal(formatVideoTime(-3), '0:00');
+assert.equal(formatVideoTime(Number.NaN), '0:00');
+
+assert.equal(clampSeekTime(-5, 30), 0);
+assert.equal(clampSeekTime(45, 30), 30);
+assert.equal(clampSeekTime(12, 30), 12);
+assert.equal(clampSeekTime(10, 0), 0);
+
+assert.equal(computeSeekFromRatio(-0.2, 30), 0);
+assert.equal(computeSeekFromRatio(0.5, 30), 15);
+assert.equal(computeSeekFromRatio(1.4, 30), 30);
+
+assert.equal(computeKeyboardSeek('ArrowRight', 10, 30), 15);
+assert.equal(computeKeyboardSeek('ArrowLeft', 3, 30), 0);
+assert.equal(computeKeyboardSeek('Home', 18, 30), 0);
+assert.equal(computeKeyboardSeek('End', 18, 30), 30);
+assert.equal(computeKeyboardSeek('Enter', 18, 30), null);
+console.log('✓ Time formatting and seek/keyboard step helpers passed');
+
 console.log('All YouTube Embed tests passed successfully!');

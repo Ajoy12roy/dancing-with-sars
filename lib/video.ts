@@ -10,12 +10,14 @@ export interface YouTubeEmbedOptions {
 }
 
 export interface YouTubePlayerVars {
-  controls: 1;
+  controls: 0;
+  disablekb: 1;
   rel: 0;
   modestbranding: 1;
   playsinline: 1;
   cc_load_policy: 1;
   enablejsapi: 1;
+  fs: 0;
 }
 
 export interface ScrollPlaybackState {
@@ -41,20 +43,78 @@ export function buildYouTubeEmbedUrl(id: string, options?: YouTubeEmbedOptions):
 export function buildYouTubePlayerVars(id: string): YouTubePlayerVars {
   assertValidYouTubeId(id);
   return {
-    controls: 1,
+    controls: 0,
+    disablekb: 1,
     rel: 0,
     modestbranding: 1,
     playsinline: 1,
     cc_load_policy: 1,
     enablejsapi: 1,
+    fs: 0,
   };
 }
 
 /**
+ * Formats seconds into mm:ss (e.g., 0:00, 1:05, 12:34).
+ * Clamps negative, NaN, or non-finite values to 0:00.
+ */
+export function formatVideoTime(seconds: number): string {
+  if (!Number.isFinite(seconds) || seconds < 0) {
+    return '0:00';
+  }
+  const total = Math.floor(seconds);
+  const mins = Math.floor(total / 60);
+  const secs = total % 60;
+  return `${mins}:${secs.toString().padStart(2, '0')}`;
+}
+
+/**
+ * Clamps a seek target time into [0, duration].
+ */
+export function clampSeekTime(time: number, duration: number): number {
+  if (!Number.isFinite(duration) || duration <= 0) return 0;
+  if (!Number.isFinite(time) || time < 0) return 0;
+  return Math.min(duration, time);
+}
+
+/**
+ * Computes a seek timestamp in [0, duration] from a normalized [0, 1] pointer ratio.
+ */
+export function computeSeekFromRatio(ratio: number, duration: number): number {
+  if (!Number.isFinite(ratio)) return 0;
+  const clampedRatio = Math.max(0, Math.min(1, ratio));
+  return clampSeekTime(clampedRatio * duration, duration);
+}
+
+/**
+ * Pure keyboard step helper for the seek slider (Arrow keys, Home, End).
+ * Returns null for unhandled keys.
+ */
+export function computeKeyboardSeek(
+  key: string,
+  currentTime: number,
+  duration: number,
+  stepSeconds = 5
+): number | null {
+  if (!Number.isFinite(duration) || duration <= 0) return null;
+  switch (key) {
+    case 'ArrowRight':
+    case 'ArrowUp':
+      return clampSeekTime(currentTime + stepSeconds, duration);
+    case 'ArrowLeft':
+    case 'ArrowDown':
+      return clampSeekTime(currentTime - stepSeconds, duration);
+    case 'Home':
+      return 0;
+    case 'End':
+      return duration;
+    default:
+      return null;
+  }
+}
+
+/**
  * Pure visibility threshold state transition for scroll-driven play/pause.
- * - ratio >= 0.5 and canAutoplay and !userPaused -> play muted
- * - ratio < 0.25 and isPlaying -> pause (marked pausedByScroll)
- * - 0.25 <= ratio < 0.5 -> hysteresis zone, keep current state
  */
 export function decideScrollPlaybackAction(
   ratio: number,
@@ -93,10 +153,6 @@ export function decideScrollPlaybackAction(
 
 /**
  * Pure handler for YouTube IFrame API onStateChange events.
- * - Playing (1): clears userPaused
- * - Paused (2) while ratio >= 0.25: counts as manual user pause
- * - Paused (2) while ratio < 0.25: counts as scroll pause
- * - Ended (0): resets playing state
  */
 export function handlePlayerStateChange(
   ytState: number,
