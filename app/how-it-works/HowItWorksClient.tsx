@@ -1,44 +1,113 @@
 'use client';
 
+import { useState, useEffect, useId } from 'react';
 import Link from 'next/link';
 import { motion, useReducedMotion } from 'framer-motion';
+import {
+  MapPin,
+  Satellite,
+  Layers,
+  SlidersHorizontal,
+  Volume2,
+  ChevronDown,
+} from 'lucide-react';
 import { GraticuleFrame } from '@/components/layout/GraticuleFrame';
 import { SpecimenSheet } from '@/components/ui/Card';
 import { OverviewVideo } from '@/components/how-it-works/OverviewVideo';
+import {
+  TECHNICAL_DETAILS_SECTION_IDS,
+  extractHashId,
+  shouldOpenPanelForHash,
+} from '@/lib/hash-target';
 
 const OVERVIEW_VIDEO_ID = 'KXagoM8xsFo';
 const HOOK_TITLE = 'Radar sees what clouds hide';
 const VIDEO_ASPECT = '16 / 9';
 
-const FOUR_STEPS = [
+const FIVE_STEPS = [
   {
     number: '01',
-    title: 'Choose a case or an area',
+    icon: MapPin,
+    title: 'Choose area & dates',
     description:
-      'Open one of ten ready-made cases, such as the Sylhet flood or Jamuna riverbank erosion, or select your own area on the map.',
+      'Open one of ten ready-made cases or select your own area and two dates on the map.',
   },
   {
     number: '02',
-    title: 'Radar sees through clouds',
+    icon: Satellite,
+    title: 'Fetch radar data',
     description:
-      'Sentinel-1 radar images and provisional NASA-ISRO NISAR data work through monsoon clouds and at night. TerraPulse compares two dates.',
+      'Sentinel-1 imagery is fetched via Google Earth Engine, alongside provisional NISAR data where used.',
   },
   {
     number: '03',
-    title: 'See what changed',
+    icon: Layers,
+    title: 'Compare same geometry',
     description:
-      'Move the before and after slider to see changed land and water in square kilometres, with a range that shows how much the result depends on our settings.',
+      'Two radar images are compared on the same orbit geometry through clouds or at night.',
   },
   {
     number: '04',
-    title: 'Read, listen and prepare your own data',
+    icon: SlidersHorizontal,
+    title: 'Detect change & range',
     description:
-      'Read a plain-language summary or listen to the Chiku voice guide. To analyse your own images, export them with the generated Earth Engine script and run the project locally.',
+      'Change is detected in square kilometres with a sensitivity range showing how settings affect the result.',
+  },
+  {
+    number: '05',
+    icon: Volume2,
+    title: 'Explore & listen',
+    description:
+      'Review maps, square kilometres, plain-language summaries, and the Chiku voice guide.',
+  },
+];
+
+const GOOD_TO_KNOW_ITEMS = [
+  {
+    label: 'Observations, not forecasts',
+    text: 'TerraPulse shows satellite observations between past dates and does not give relief or evacuation advice.',
+  },
+  {
+    label: 'Deterministic numbers',
+    text: 'All numbers come from deterministic code; the optional AI only writes plain text from those numbers.',
+  },
+  {
+    label: 'Dates & settings matter',
+    text: 'Detected areas depend on the chosen observation dates, single-orbit geometry, and empirical threshold settings.',
   },
 ];
 
 export function HowItWorksClient() {
   const shouldReduceMotion = useReducedMotion();
+  const [showTechnicalDetails, setShowTechnicalDetails] = useState(false);
+  const techBtnId = useId();
+  const techPanelId = useId();
+
+  // Open Technical details and scroll to target if URL hash points inside it
+  useEffect(() => {
+    const syncHash = () => {
+      const hash = window.location.hash;
+      if (shouldOpenPanelForHash(hash, TECHNICAL_DETAILS_SECTION_IDS)) {
+        setShowTechnicalDetails(true);
+        const targetId = extractHashId(hash);
+        window.requestAnimationFrame(() => {
+          window.setTimeout(() => {
+            const el = document.getElementById(targetId);
+            if (el) {
+              el.scrollIntoView({
+                behavior: shouldReduceMotion ? 'auto' : 'smooth',
+                block: 'start',
+              });
+            }
+          }, 80);
+        });
+      }
+    };
+
+    syncHash();
+    window.addEventListener('hashchange', syncHash);
+    return () => window.removeEventListener('hashchange', syncHash);
+  }, [shouldReduceMotion]);
 
   const containerVariants = {
     hidden: { opacity: 0 },
@@ -82,59 +151,144 @@ export function HowItWorksClient() {
         />
       </section>
 
-      {/* Four Simple Steps */}
-      <section className="mb-14">
-        <h2 className="text-xl md:text-2xl font-headline font-semibold text-text-primary mb-6">
-          How it works in four steps
-        </h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
-          {FOUR_STEPS.map((step) => (
-            <SpecimenSheet
-              key={step.number}
-              identifier={step.number}
-              className="border border-hairline bg-surface p-5 rounded-[2px] flex flex-col justify-between h-full"
-            >
-              <div>
-                <h3 className="font-headline font-semibold text-base text-text-primary mb-2">
-                  {step.title}
-                </h3>
-                <p className="text-xs text-text-secondary leading-relaxed font-sans">
-                  {step.description}
-                </p>
-              </div>
-            </SpecimenSheet>
-          ))}
+      {/* Five Compact Step Cards */}
+      <section className="mb-12">
+        <div className="relative">
+          {/* Thin connector line between cards on xl */}
+          <div
+            aria-hidden="true"
+            className="hidden xl:block absolute top-8 left-8 right-8 h-px bg-hairline pointer-events-none"
+          />
+
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-4 relative z-10">
+            {FIVE_STEPS.map((step, idx) => {
+              const StepIcon = step.icon;
+              return (
+                <motion.div
+                  key={step.number}
+                  style={{ perspective: '900px' }}
+                  initial={
+                    shouldReduceMotion ? undefined : { opacity: 0, y: 12, rotateX: 8 }
+                  }
+                  whileInView={
+                    shouldReduceMotion ? undefined : { opacity: 1, y: 0, rotateX: 0 }
+                  }
+                  whileHover={
+                    shouldReduceMotion ? undefined : { y: -3, rotateX: 2 }
+                  }
+                  viewport={{ once: true, amount: 0.2 }}
+                  transition={
+                    shouldReduceMotion
+                      ? { duration: 0 }
+                      : { duration: 0.28, delay: idx * 0.05, ease: 'easeOut' }
+                  }
+                >
+                  <SpecimenSheet
+                    identifier={step.number}
+                    className="border border-hairline bg-surface p-4 rounded-[2px] flex flex-col justify-between h-full min-h-[156px]"
+                  >
+                    <div>
+                      <div className="flex items-center gap-2 mb-2">
+                        <StepIcon className="w-4 h-4 text-teal shrink-0" aria-hidden="true" />
+                        <h2 className="font-headline font-semibold text-sm text-text-primary leading-snug">
+                          {step.title}
+                        </h2>
+                      </div>
+                      <p className="text-xs text-text-secondary leading-relaxed font-sans">
+                        {step.description}
+                      </p>
+                    </div>
+                  </SpecimenSheet>
+                </motion.div>
+              );
+            })}
+          </div>
         </div>
+
         <p className="text-xs text-text-secondary leading-relaxed font-sans mt-4">
-          TerraPulse shows observations, not forecasts. It does not give relief or evacuation advice.
+          TerraPulse shows observations, not forecasts.
         </p>
+
+        {/* Compact Good to Know Row */}
+        <div className="mt-5 border border-hairline bg-surface-2 rounded-[2px] p-4">
+          <div className="text-xs font-data uppercase tracking-wider text-teal font-semibold mb-2.5">
+            Good to know
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs font-sans text-text-secondary">
+            {GOOD_TO_KNOW_ITEMS.map((item) => (
+              <div key={item.label} className="space-y-1">
+                <div className="font-semibold text-text-primary">{item.label}</div>
+                <p className="leading-relaxed">{item.text}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+
         <div className="flex flex-wrap items-center gap-3 mt-6">
           <Link
             href="/explore"
-            className="inline-flex items-center justify-center px-4 py-2 text-sm font-medium rounded-[2px] bg-accent text-text-on-accent hover:bg-accent-hover transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            className="inline-flex items-center justify-center px-4 py-2 text-sm font-medium rounded-[2px] bg-accent text-text-on-accent hover:bg-accent-hover transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent min-h-[44px]"
           >
             Open the explorer
           </Link>
           <a
             href="#technical-details"
-            className="inline-flex items-center justify-center px-3 py-1.5 text-xs font-medium rounded-[2px] bg-transparent text-accent border border-hairline hover:border-accent hover:bg-surface-2 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            onClick={() => setShowTechnicalDetails(true)}
+            className="inline-flex items-center justify-center px-3.5 py-2 text-xs font-medium rounded-[2px] bg-transparent text-accent border border-hairline hover:border-accent hover:bg-surface-2 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent min-h-[44px]"
           >
             Technical details
           </a>
         </div>
       </section>
 
-      {/* Technical details anchor & heading */}
-      <div className="border-t border-hairline pt-10 mb-8">
-        <h2
-          id="technical-details"
-          className="text-2xl md:text-3xl font-headline font-semibold text-text-primary scroll-mt-8"
+      {/* Collapsible Technical Details Disclosure */}
+      <div className="border-t border-hairline pt-8">
+        <button
+          id={techBtnId}
+          type="button"
+          aria-expanded={showTechnicalDetails}
+          aria-controls={techPanelId}
+          onClick={() => setShowTechnicalDetails((v) => !v)}
+          className="min-h-[44px] px-4 py-2 text-sm font-medium border border-hairline bg-surface hover:bg-surface-2 hover:border-accent text-text-primary rounded-[2px] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent inline-flex items-center gap-2"
         >
-          Technical details
-        </h2>
-      </div>
+          <span>Technical details for researchers</span>
+          <ChevronDown
+            className={`w-4 h-4 text-text-secondary transition-transform ${
+              showTechnicalDetails ? 'rotate-180' : ''
+            }`}
+            aria-hidden="true"
+          />
+        </button>
 
-      <div className="space-y-12">
+        <motion.div
+          id={techPanelId}
+          role="region"
+          aria-labelledby={techBtnId}
+          aria-hidden={!showTechnicalDetails}
+          initial={false}
+          animate={{
+            height: showTechnicalDetails ? 'auto' : 0,
+            opacity: showTechnicalDetails ? 1 : 0,
+          }}
+          transition={
+            shouldReduceMotion ? { duration: 0 } : { duration: 0.25, ease: 'easeOut' }
+          }
+          style={{
+            overflow: 'hidden',
+            visibility: showTechnicalDetails ? 'visible' : 'hidden',
+          }}
+        >
+          {/* Technical details anchor & heading */}
+          <div className="pt-8 mb-8">
+            <h2
+              id="technical-details"
+              className="text-2xl md:text-3xl font-headline font-semibold text-text-primary scroll-mt-8"
+            >
+              Technical details
+            </h2>
+          </div>
+
+          <div className="space-y-12">
         {/* Core Processing Foundation */}
         <section id="radar-fundamentals" className="scroll-mt-8">
           <GraticuleFrame>
@@ -1016,6 +1170,8 @@ export function HowItWorksClient() {
             </div>
           </GraticuleFrame>
         </section>
+      </div>
+        </motion.div>
       </div>
     </div>
   );
