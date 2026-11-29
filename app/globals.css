@@ -899,5 +899,39 @@ html[data-theme="dark"] .tp-tone-auto .tp-wm-light,
   }
 }
 
+/* ── How It Works Video Stage: 3px crisp rotating RGB border ───────────── */
+@property --video-border-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes video-rgb-rotate {
+  to {
+    --video-border-angle: 360deg;
+  }
+}
+
+.video-rgb-border {
+  background: conic-gradient(
+    from var(--video-border-angle),
+    #ff3b30,
+    #ffcc00,
+    #34c759,
+    #00c7be,
+    #007aff,
+    #af52de,
+    #ff3b30
+  );
+  animation: video-rgb-rotate 10s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .video-rgb-border {
+    animation: none !important;
+  }
+}
+
+
 
 

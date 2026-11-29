@@ -13,18 +13,21 @@ interface VideoStageProps {
   children: ReactNode;
   aspectRatio?: string;
   isPlaying?: boolean;
+  stageContainerRef?: React.RefObject<HTMLDivElement | null>;
 }
 
 /**
  * Responsive, 3D-perspective stage frame for the /how-it-works overview video.
+ * - 3px crisp rotating RGB conic-gradient border (static under reduced motion)
+ * - Dark inner bezel with top inset highlight and subtle diagonal sheen on bezel only
  * - Scroll-driven 3D entrance (useScroll + useTransform + useSpring)
  * - Fine-pointer tilt (disabled while playing, over iframe, focused inside, or on touch/reduced motion)
- * - Clean stage with tight contact shadow and zero background/bezel clutter
  */
 export function VideoStage({
   children,
   aspectRatio = '16 / 9',
   isPlaying = false,
+  stageContainerRef,
 }: VideoStageProps) {
   const stageRef = useRef<HTMLDivElement | null>(null);
   const shouldReduceMotion = useReducedMotion();
@@ -81,6 +84,15 @@ export function VideoStage({
     shouldReduceMotion || isPlaying ? 0 : y
   );
 
+  // Subtle diagonal glass sheen shift on bezel only
+  const sheenX = useTransform(pointerRotateY, (py: number) =>
+    shouldReduceMotion || isPlaying ? 0 : py * 3
+  );
+  const sheenY = useTransform(
+    [scrollY, pointerRotateX],
+    ([sy, px]: number[]) => (shouldReduceMotion || isPlaying ? 0 : (sy ?? 0) * 0.4 - (px ?? 0) * 3)
+  );
+
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (tiltDisabled || !stageRef.current) return;
     if (e.target instanceof HTMLIFrameElement) {
@@ -115,13 +127,14 @@ export function VideoStage({
       className="w-full max-w-5xl mx-auto relative py-2"
       style={{ perspective: '1200px', transformStyle: 'preserve-3d' }}
     >
-      {/* Device Bezel Frame */}
+      {/* 3D Animated Frame */}
       <motion.div
-        className="relative z-10 w-full border border-hairline rounded-[2px] bg-surface overflow-hidden"
+        ref={stageContainerRef}
+        className="relative z-10 w-full rounded-[12px] p-[3px] overflow-hidden"
         style={
           shouldReduceMotion
             ? {
-                boxShadow: '0 18px 28px -20px rgba(0, 0, 0, 0.35)',
+                boxShadow: '0 18px 28px -20px rgba(0, 0, 0, 0.38)',
               }
             : {
                 rotateX: combinedRotateX,
@@ -130,16 +143,43 @@ export function VideoStage({
                 y: frameY,
                 transformStyle: 'preserve-3d',
                 willChange: isPlaying ? 'auto' : 'transform',
-                boxShadow: '0 18px 28px -20px rgba(0, 0, 0, 0.35)',
+                boxShadow: '0 18px 28px -20px rgba(0, 0, 0, 0.38)',
               }
         }
       >
-        {/* Video Viewport */}
+        {/* Crisp 3px Rotating RGB Border Layer (decorative) */}
         <div
-          className="w-full min-h-[220px] bg-surface-2 relative overflow-hidden flex items-center justify-center mx-auto"
-          style={{ aspectRatio, maxHeight: '80vh' }}
+          aria-hidden="true"
+          className="video-rgb-border absolute inset-0 rounded-[12px] pointer-events-none"
+        />
+
+        {/* Dark Inner Bezel (8-12px) */}
+        <div
+          className="relative z-10 w-full rounded-[9px] p-2 sm:p-2.5 bg-[#0B0F14] overflow-hidden"
+          style={{
+            boxShadow:
+              'inset 0 1px 0 rgba(255, 255, 255, 0.10), inset 0 2px 10px rgba(0, 0, 0, 0.65)',
+          }}
         >
-          {children}
+          {/* Faint Diagonal Glass Sheen on Bezel Only (sits behind the z-10 video viewport) */}
+          <motion.div
+            aria-hidden="true"
+            className="absolute -inset-12 pointer-events-none"
+            style={{
+              x: sheenX,
+              y: sheenY,
+              background:
+                'linear-gradient(125deg, transparent 38%, rgba(255, 255, 255, 0.07) 48%, rgba(255, 255, 255, 0.02) 54%, transparent 64%)',
+            }}
+          />
+
+          {/* Video Viewport */}
+          <div
+            className="relative z-10 w-full min-h-[220px] rounded-[6px] bg-black overflow-hidden flex items-center justify-center mx-auto"
+            style={{ aspectRatio, maxHeight: '80vh' }}
+          >
+            {children}
+          </div>
         </div>
       </motion.div>
     </div>
