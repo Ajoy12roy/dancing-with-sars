@@ -7,7 +7,7 @@ import { SpecimenSheet } from '@/components/ui/Card';
 import { OverviewVideo } from '@/components/how-it-works/OverviewVideo';
 
 const OVERVIEW_VIDEO_ID = 'KXagoM8xsFo';
-const HOOK_TITLE = 'See what changed on Earth, even through the clouds';
+const HOOK_TITLE = 'Radar sees what clouds hide';
 const VIDEO_ASPECT = '16 / 9';
 
 const FOUR_STEPS = [
