@@ -99,7 +99,7 @@ export function HowItWorksClient() {
                 block: 'start',
               });
             }
-          }, 80);
+          }, 320);
         });
       }
     };
