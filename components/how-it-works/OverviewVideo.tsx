@@ -558,7 +558,11 @@ export function OverviewVideo({ videoId, title, aspectRatio = '16 / 9' }: Overvi
         onPointerLeave={() => {
           isHoveredRef.current = false;
           clearHideTimer();
-          if (!isFocusWithinRef.current) {
+          const hasKeyboardFocus = Boolean(
+            containerRef.current?.querySelector(':focus-visible')
+          );
+          if (!hasKeyboardFocus) {
+            isFocusWithinRef.current = false;
             setControlsVisible(false);
           }
         }}
