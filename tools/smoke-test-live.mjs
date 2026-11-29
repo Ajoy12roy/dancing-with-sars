@@ -98,6 +98,15 @@ async function runTests() {
     assert.equal(hiwH1Matches.length, 1, `/how-it-works must contain exactly ONE <h1> tag, found ${hiwH1Matches.length}`);
     console.log(`✓ /how-it-works returned 200 with exactly ${hiwH1Matches.length} <h1> tag.`);
 
+    // 5. / returns HTTP 200 with exactly one <h1>
+    console.log('Testing / route and <h1> count...');
+    const homeRes = await fetch('http://localhost:3009/');
+    assert.equal(homeRes.status, 200, '/ must return HTTP 200');
+    const homeHtml = await homeRes.text();
+    const homeH1Matches = homeHtml.match(/<h1\b[^>]*>/gi) || [];
+    assert.equal(homeH1Matches.length, 1, `/ must contain exactly ONE <h1> tag, found ${homeH1Matches.length}`);
+    console.log(`✓ / returned 200 with exactly ${homeH1Matches.length} <h1> tag.`);
+
     console.log('\nAll smoke test checks passed successfully!');
   } finally {
     cleanup();
